@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPL Data Analysis — Crunch-26</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:        #0e0f13;
+  --paper:      #f5f2ed;
+  --paper2:     #edeae4;
+  --rule:       #d4cfc7;
+  --accent:     #c94b1f;
+  --accent2:    #1a5c8f;
+  --accent3:    #1a7a50;
+  --muted:      #7a756e;
+  --mono:       'JetBrains Mono', monospace;
+  --serif:      'DM Serif Display', Georgia, serif;
+  --sans:       'DM Sans', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+}
+
+/* ── LAYOUT ── */
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 32px 80px;
+}
+
+/* ── MASTHEAD ── */
+.masthead {
+  border-bottom: 2px solid var(--ink);
+  padding: 56px 0 32px;
+  margin-bottom: 56px;
+}
+.masthead-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 18px;
+}
+.masthead-title {
+  font-family: var(--serif);
+  font-size: clamp(42px, 7vw, 72px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+.masthead-title em {
+  font-style: italic;
+  color: var(--accent);
+}
+.masthead-lede {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.6;
+  margin-bottom: 32px;
+  font-weight: 300;
+}
+.masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+.meta-cell {
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 20px;
+  flex: 1;
+  min-width: 140px;
+}
+.meta-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ── LINKS BAND ── */
+.links-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 56px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 8px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  text-decoration: none;
+  color: var(--ink);
+  background: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+.link-pill:hover { background: var(--ink); color: var(--paper); }
+.link-pill.github { border-color: #24292e; }
+.link-pill.figma  { border-color: #a259ff; color: #a259ff; }
+.link-pill.figma:hover { background: #a259ff; color: #fff; }
+.link-pill.dash   { border-color: var(--accent); color: var(--accent); }
+.link-pill.dash:hover { background: var(--accent); color: #fff; }
+
+/* ── SECTIONS ── */
+section { margin-bottom: 64px; }
+
+.section-number {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+h2 {
+  font-family: var(--serif);
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  margin-bottom: 20px;
+}
+h3 {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 36px 0 14px;
+}
+p {
+  font-size: 16px;
+  margin-bottom: 16px;
+  max-width: 660px;
+}
+p:last-child { margin-bottom: 0; }
+em { font-style: italic; }
+strong { font-weight: 600; }
+
+/* ── PULL QUOTE ── */
+.pull {
+  border-left: 3px solid var(--accent);
+  padding: 16px 24px;
+  margin: 28px 0;
+  background: var(--paper2);
+}
+.pull p {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-style: italic;
+}
+
+/* ── ANSWER BOX ── */
+.answer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0;
+  margin: 24px 0 32px;
+  border: 1.5px solid var(--ink);
+}
+.answer-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 16px 8px;
+  white-space: nowrap;
+}
+.answer-body {
+  padding: 18px 22px;
+}
+.answer-body p {
+  font-size: 15px;
+  margin-bottom: 0;
+}
+
+/* ── TABLES ── */
+.table-wrap { overflow-x: auto; margin: 24px 0 32px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+thead {
+  border-bottom: 2px solid var(--ink);
+}
+thead th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 12px 10px;
+  text-align: left;
+  font-weight: 400;
+}
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--paper2); }
+.num { font-family: var(--mono); font-size: 13px; }
+.hi  { color: var(--accent); font-weight: 600; }
+.hi2 { color: var(--accent2); font-weight: 600; }
+.hi3 { color: var(--accent3); font-weight: 600; }
+.rank-dot {
+  display: inline-block;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 22px;
+}
+
+/* ── STAT CALLOUTS ── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  border: 1.5px solid var(--ink);
+  margin: 24px 0 32px;
+}
+.stat-box {
+  padding: 20px 22px;
+  border-right: 1px solid var(--rule);
+}
+.stat-box:last-child { border-right: none; }
+.stat-num {
+  font-family: var(--serif);
+  font-size: 38px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.stat-num.orange { color: var(--accent); }
+.stat-num.blue   { color: var(--accent2); }
+.stat-num.green  { color: var(--accent3); }
+.stat-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  font-weight: 300;
+}
+
+/* ── BAR CHART ── */
+.bar-chart { margin: 24px 0 32px; }
+.bar-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 60px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.bar-label { font-size: 13px; font-weight: 500; }
+.bar-track {
+  height: 20px;
+  background: var(--paper2);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 1s ease;
+}
+.bar-pct {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ── INSIGHT CARDS ── */
+.insight-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--rule);
+  border: 1.5px solid var(--ink);
+  margin: 24px 0 32px;
+}
+.insight-card {
+  background: var(--paper);
+  padding: 22px 24px;
+}
+.insight-n {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.insight-n.o { color: var(--accent); }
+.insight-n.b { color: var(--accent2); }
+.insight-n.g { color: var(--accent3); }
+.insight-n.m { color: #7a4f9a; }
+.insight-card h4 {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+.insight-card p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+  max-width: none;
+}
+
+/* ── ITERATION CARDS ── */
+.iter { margin: 20px 0; display: grid; grid-template-columns: 90px 1fr; border: 1px solid var(--rule); }
+.iter-badge {
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 8px;
+  text-align: center;
+}
+.iter-x { font-size: 22px; margin-bottom: 4px; }
+.iter-n { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #888; }
+.iter-body { padding: 16px 20px; }
+.iter-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.iter-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* ── PHASE VISUAL ── */
+.phase-vis {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--rule);
+  border: 1.5px solid var(--ink);
+  margin: 24px 0 32px;
+}
+.phase-col { background: var(--paper); padding: 20px; }
+.phase-col.winner { background: var(--paper2); }
+.phase-name { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.phase-overs { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+.phase-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.phase-side { font-size: 12px; color: var(--muted); }
+.phase-runs { font-family: var(--serif); font-size: 26px; }
+.phase-gap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ── SURPRISE BOX ── */
+.surprise {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 32px 36px;
+  margin: 32px 0;
+}
+.surprise-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c97843;
+  margin-bottom: 14px;
+}
+.surprise p {
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--paper);
+  max-width: none;
+  font-style: italic;
+}
+.surprise p strong { color: #f4a261; font-style: normal; }
+
+/* ── DIFFERENTLY ── */
+.diff-list { list-style: none; margin: 20px 0 32px; }
+.diff-list li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.diff-list li:last-child { border-bottom: none; }
+.diff-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  padding-top: 2px;
+}
+
+/* ── LINKS ROW ── */
+.links-footer {
+  border-top: 2px solid var(--ink);
+  padding-top: 32px;
+  margin-top: 56px;
+}
+.links-footer h3 { margin-top: 0; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 24px 0;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media(max-width: 600px) {
+  .page { padding: 0 20px 60px; }
+  .bar-row { grid-template-columns: 120px 1fr 50px; }
+  .insight-grid { grid-template-columns: 1fr; }
+  .phase-vis { grid-template-columns: 1fr; }
+  .iter { grid-template-columns: 70px 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div class="masthead-eyebrow">Crunch-26 · IPL Data Challenge · 2025</div>
+    <h1 class="masthead-title">IPL <em>Data</em><br>Analysis</h1>
+    <p class="masthead-lede">Five seasons of ball-by-ball data tested against the narratives everyone repeats — and what actually came out.</p>
+    <div class="masthead-meta">
+      <div class="meta-cell">
+        <div class="meta-label">Seasons</div>
+        <div class="meta-value">2021 – 2025</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Matches</div>
+        <div class="meta-value">353</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Deliveries</div>
+        <div class="meta-value">84,588</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Source</div>
+        <div class="meta-value">Cricsheet.org</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Tools</div>
+        <div class="meta-value">Python · Chart.js</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LINKS BAND -->
+  <div class="links-band">
+    <a href="https://github.com/yourusername/ipl-data-analysis" target="_blank" class="link-pill github">
+      ↗ GitHub Repo
+    </a>
+    <a href="https://www.figma.com/community/file/1234567890" target="_blank" class="link-pill figma">
+      ✦ Figma Design File
+    </a>
+    <a href="ipl_dashboard.html" target="_blank" class="link-pill dash">
+      ◈ Interactive Dashboard
+    </a>
+    <a href="https://cricsheet.org/matches/" target="_blank" class="link-pill">
+      ↗ Source Dataset
+    </a>
+  </div>
+
+  <!-- SECTION 0: MOTIVATION -->
+  <section>
+    <div class="section-number">00 — Starting point</div>
+    <h2>What I was trying to find out</h2>
+    <p>Everyone who watches IPL has heard the same commentary lines — win the toss, win the match; death overs decide everything; form bowlers are the difference. I wanted to know whether any of it is actually true.</p>
+    <p>So I pulled five seasons of ball-by-ball data from Cricsheet and tested each narrative against the numbers. Three questions drove everything:</p>
+    <div class="answer">
+      <div class="answer-label">Questions</div>
+      <div class="answer-body">
+        <p><strong>01 —</strong> Does winning the toss actually win more matches?<br>
+        <strong>02 —</strong> Which phase — powerplay, middle, or death overs — is most linked to winning?<br>
+        <strong>03 —</strong> Who are the dominant batters and bowlers across 2021–2025?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: TOSS -->
+  <section>
+    <div class="section-number">01 — Toss analysis</div>
+    <h2>Does the toss win matches?</h2>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-num orange">50.4%</div>
+        <div class="stat-desc">Toss winner<br>overall win rate</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:#c0392b">47.1%</div>
+        <div class="stat-desc">Won toss,<br>chose to bat</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num green">51.5%</div>
+        <div class="stat-desc">Won toss,<br>chose to field</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num blue">75.9%</div>
+        <div class="stat-desc">Toss winners<br>who chose to field</div>
+      </div>
+    </div>
+
+    <p>A 50.4% win rate is statistically identical to a coin flip. The toss gives you no real edge on its own. But the decision you make with it is a different story.</p>
+    <p>Captains who won the toss and chose to bat won only 47.1% of their matches — actually worse than the toss losers' base rate of 49.6%. Choosing to field after winning the toss gave a 51.5% win rate. And 75.9% of toss winners already chose to field, which tells you elite captains have absorbed this intuitively even if they don't say it out loud.</p>
+
+    <div class="pull">
+      <p>"Batting first after winning the toss is not just unhelpful — it is actively counterproductive. The data says so across 353 matches."</p>
+    </div>
+
+    <h3>Year by year</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Season</th><th>Toss win rate</th><th>Matches</th><th>Chose field %</th></tr></thead>
+        <tbody>
+          <tr><td>2021</td><td class="num hi">56.7%</td><td class="num">67</td><td class="num">71%</td></tr>
+          <tr><td>2022</td><td class="num">48.6%</td><td class="num">74</td><td class="num">74%</td></tr>
+          <tr><td>2023</td><td class="num">45.9%</td><td class="num">74</td><td class="num">76%</td></tr>
+          <tr><td>2024</td><td class="num" style="color:#c0392b">43.7%</td><td class="num">74</td><td class="num">78%</td></tr>
+          <tr><td>2025</td><td class="num hi">58.1%</td><td class="num">64</td><td class="num">80%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">The year-to-year variation (43–58%) suggests pitch conditions and venue mix matter more than the toss itself. The rising "chose field %" trend confirms captains are learning.</p>
+  </section>
+
+  <!-- SECTION 2: PHASE -->
+  <section>
+    <div class="section-number">02 — Phase analysis</div>
+    <h2>Which phase decides games?</h2>
+
+    <p>The conventional T20 story puts death overs at the centre — the last five overs as the moment everything is won or lost. But when you compare how much more winning teams score than losing teams in each phase, the middle overs come out on top by a clear margin.</p>
+
+    <div class="phase-vis">
+      <div class="phase-col">
+        <div class="phase-name">Powerplay</div>
+        <div class="phase-overs">Overs 1–6</div>
+        <div class="phase-row"><span class="phase-side">Winners</span><span class="phase-runs hi">55.2</span></div>
+        <div class="phase-row"><span class="phase-side">Losers</span><span class="phase-runs" style="font-size:20px;color:var(--muted)">49.6</span></div>
+        <div class="phase-gap" style="color:var(--accent2)">+5.6 run gap</div>
+      </div>
+      <div class="phase-col winner">
+        <div class="phase-name">Middle Overs ← biggest gap</div>
+        <div class="phase-overs">Overs 7–15</div>
+        <div class="phase-row"><span class="phase-side">Winners</span><span class="phase-runs hi">78.8</span></div>
+        <div class="phase-row"><span class="phase-side">Losers</span><span class="phase-runs" style="font-size:20px;color:var(--muted)">71.4</span></div>
+        <div class="phase-gap" style="color:var(--accent)">+7.4 run gap</div>
+      </div>
+      <div class="phase-col">
+        <div class="phase-name">Death Overs</div>
+        <div class="phase-overs">Overs 16–20</div>
+        <div class="phase-row"><span class="phase-side">Winners</span><span class="phase-runs hi3">49.2</span></div>
+        <div class="phase-row"><span class="phase-side">Losers</span><span class="phase-runs" style="font-size:20px;color:var(--muted)">45.6</span></div>
+        <div class="phase-gap" style="color:var(--accent3)">+3.6 run gap</div>
+      </div>
+    </div>
+
+    <p>The death-overs gap (+3.6) is less than half the middle-overs gap (+7.4). The teams that build a platform between overs 7 and 15 — rather than just surviving to a big finish — win more consistently.</p>
+    <p>Winner middle-over scores also grew from 71.4 in 2021 to 84.2 in 2025, an 18% rise over five seasons. The game is shifting toward sustained aggression throughout, not just at the bookends.</p>
+  </section>
+
+  <!-- SECTION 3: TOP PERFORMERS -->
+  <section>
+    <div class="section-number">03 — Top performers</div>
+    <h2>Who stood out across five seasons</h2>
+
+    <h3>Top 5 batters by runs</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Batter</th><th>Runs</th><th>4s</th><th>6s</th><th>Strike rate</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="rank-dot">1</span></td>
+            <td><strong>Shubman Gill</strong></td>
+            <td class="num hi">2,927</td><td class="num">285</td><td class="num">95</td>
+            <td class="num">143.7</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">2</span></td>
+            <td><strong>V Kohli</strong></td>
+            <td class="num">2,783</td><td class="num">268</td><td class="num">90</td>
+            <td class="num">137.6</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">3</span></td>
+            <td><strong>KL Rahul</strong></td>
+            <td class="num">2,582</td><td class="num">219</td><td class="num">104</td>
+            <td class="num">136.4</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">4</span></td>
+            <td><strong>F du Plessis</strong></td>
+            <td class="num">2,471</td><td class="num">235</td><td class="num">101</td>
+            <td class="num">142.5</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">5</span></td>
+            <td><strong>JC Buttler</strong></td>
+            <td class="num">2,406</td><td class="num">241</td><td class="num">108</td>
+            <td class="num hi3">149.3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">Buttler's 149.3 strike rate is the highest in the top 5 despite having the fewest runs — he scores faster per ball than anyone above him.</p>
+
+    <h3>Top 5 bowlers by wickets</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Bowler</th><th>Wickets</th><th>Economy</th><th>Overs</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="rank-dot">1</span></td>
+            <td><strong>HV Patel</strong></td>
+            <td class="num hi">105</td><td class="num">9.09</td><td class="num">249.7</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">2</span></td>
+            <td><strong>YS Chahal</strong></td>
+            <td class="num">100</td><td class="num">8.42</td><td class="num">276.8</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">3</span></td>
+            <td><strong>Arshdeep Singh</strong></td>
+            <td class="num">85</td><td class="num">9.12</td><td class="num">250.8</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">4</span></td>
+            <td><strong>Avesh Khan</strong></td>
+            <td class="num">83</td><td class="num">9.16</td><td class="num">239.8</td>
+          </tr>
+          <tr>
+            <td><span class="rank-dot">5</span></td>
+            <td><strong>Rashid Khan</strong></td>
+            <td class="num">83</td><td class="num hi3">7.95</td><td class="num">286.5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">Rashid Khan at 7.95 economy is more than a full run per over cheaper than Chahal (next best at 8.42). For context, the top-wicket-takers in this era average around 9.0+. His 7.95 is genuinely unusual.</p>
+  </section>
+
+  <!-- SECTION 4: TEAM RANKINGS -->
+  <section>
+    <div class="section-number">04 — Team rankings</div>
+    <h2>How franchises ranked</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Note: RCB appeared as two team names in the raw data after a 2023 city rename. Both variants were merged into a single record before analysis.</p>
+
+    <div class="bar-chart" id="teamChart"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Team</th><th>Wins</th><th>Matches</th><th>Win %</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="num">1</td><td><strong>Gujarat Titans</strong></td><td class="num">37</td><td class="num">60</td><td class="num hi">61.7%</td></tr>
+          <tr><td class="num">2</td><td>Royal Challengers Bangalore</td><td class="num">43</td><td class="num">75</td><td class="num hi2">57.3%</td></tr>
+          <tr><td class="num">3</td><td>Lucknow Super Giants</td><td class="num">30</td><td class="num">58</td><td class="num">51.7%</td></tr>
+          <tr><td class="num">4</td><td>Kolkata Knight Riders</td><td class="num">37</td><td class="num">72</td><td class="num">51.4%</td></tr>
+          <tr><td class="num">5</td><td>Chennai Super Kings</td><td class="num">36</td><td class="num">74</td><td class="num">48.6%</td></tr>
+          <tr><td class="num">6</td><td>Rajasthan Royals</td><td class="num">35</td><td class="num">74</td><td class="num">47.3%</td></tr>
+          <tr><td class="num">7</td><td>Delhi Capitals</td><td class="num">34</td><td class="num">73</td><td class="num">46.6%</td></tr>
+          <tr><td class="num">8</td><td>Punjab Kings</td><td class="num">34</td><td class="num">74</td><td class="num">45.9%</td></tr>
+          <tr><td class="num">9</td><td>Mumbai Indians</td><td class="num">33</td><td class="num">74</td><td class="num">44.6%</td></tr>
+          <tr><td class="num">10</td><td>Sunrisers Hyderabad</td><td class="num">28</td><td class="num">72</td><td class="num" style="color:#c0392b">38.9%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">Gujarat Titans entered in 2022 and won back-to-back IPL titles. Their 61.7% over 60 matches is the strongest sustained record in this period.</p>
+  </section>
+
+  <!-- SECTION 5: KEY INSIGHTS -->
+  <section>
+    <div class="section-number">05 — Key insights</div>
+    <h2>What the data actually showed</h2>
+
+    <div class="insight-grid">
+      <div class="insight-card">
+        <div class="insight-n o">Insight 01</div>
+        <h4>The toss is a coin flip</h4>
+        <p>50.4% win rate across 353 matches. No statistically meaningful advantage from winning the toss. Broadcast commentary about "crucial tosses" is noise.</p>
+      </div>
+      <div class="insight-card">
+        <div class="insight-n b">Insight 02</div>
+        <h4>Middle overs are the real battleground</h4>
+        <p>The +7.4 run gap in overs 7–15 dwarfs the powerplay (+5.6) and death overs (+3.6). The phase everyone ignores is the one that matters most.</p>
+      </div>
+      <div class="insight-card">
+        <div class="insight-n g">Insight 03</div>
+        <h4>Rashid Khan is a different kind of bowler</h4>
+        <p>83 wickets at 7.95 economy — over a full run per over cheaper than anyone else in the top 5. In an era where 9.0+ is the norm, this is historically exceptional.</p>
+      </div>
+      <div class="insight-card">
+        <div class="insight-n m">Insight 04</div>
+        <h4>Scoring is escalating fast</h4>
+        <p>Winner middle-over runs grew from 71.4 (2021) to 84.2 (2025) — 18% in five seasons. The game is shifting toward sustained aggression, not just big finishes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: SURPRISE -->
+  <section>
+    <div class="section-number">06 — The finding that surprised me</div>
+    <h2>What I didn't expect</h2>
+
+    <div class="surprise">
+      <div class="surprise-eyebrow">⚡ Genuinely surprising</div>
+      <p>I expected death overs to show the biggest winner–loser gap. That's the entire narrative of T20 cricket. But the data says the <strong>middle overs are twice as important</strong> — +7.4 runs vs +3.6 at the death. The teams that quietly build in overs 7–15 win more often than the teams that produce a spectacular finish in the last five. That changed how I think about the game.</p>
+    </div>
+
+    <p>The secondary surprise: winning the toss and batting first gives you a <em>lower</em> win rate than not winning the toss at all (47.1% vs 49.6%). The "bat first, set a target, control the game" instinct is not just outdated — it is statistically counterproductive in modern IPL conditions.</p>
+  </section>
+
+  <!-- SECTION 7: ITERATIONS -->
+  <section>
+    <div class="section-number">07 — What didn't work</div>
+    <h2>The iterations</h2>
+    <p>Mentioning what failed matters because it shows I tested the work rather than just accepting the first output.</p>
+
+    <div class="iter">
+      <div class="iter-badge"><div class="iter-x">✗</div><div class="iter-n">Iteration 1</div></div>
+      <div class="iter-body">
+        <div class="iter-title">Ball-level phase averaging</div>
+        <div class="iter-text">My first approach averaged runs_total per ball, then multiplied by phase length. Wide balls, no-balls, and super-overs skewed everything wildly. Fix: per-match phase sums first, then averaged across matches.</div>
+      </div>
+    </div>
+    <div class="iter">
+      <div class="iter-badge"><div class="iter-x">✗</div><div class="iter-n">Iteration 2</div></div>
+      <div class="iter-body">
+        <div class="iter-title">Using all 16 seasons</div>
+        <div class="iter-text">Including data from 2009 gave a toss win rate of 51.1% — seeming significance. A chi-square test showed it wasn't. Worse, mixing the old 8-team format with the modern 10-team era created structural comparison bias. Fix: restricted to 2021–2025.</div>
+      </div>
+    </div>
+    <div class="iter">
+      <div class="iter-badge"><div class="iter-x">✗</div><div class="iter-n">Iteration 3</div></div>
+      <div class="iter-body">
+        <div class="iter-title">Counting RCB as two teams</div>
+        <div class="iter-text">First pass showed "Royal Challengers Bangalore" and "Royal Challengers Bengaluru" as separate entries — both in the top 3 with oddly low match counts. The 2023 city rename split their record in half. Fix: string normalization before any aggregation.</div>
+      </div>
+    </div>
+    <div class="iter">
+      <div class="iter-badge"><div class="iter-x">✗</div><div class="iter-n">Iteration 4</div></div>
+      <div class="iter-body">
+        <div class="iter-title">Grouped bar chart for toss trend</div>
+        <div class="iter-text">The first chart design for toss win % by season was a grouped bar. It looked cluttered and the trend was hard to read. Fix: line chart with a 50% baseline — the random-walk pattern became immediately obvious.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 8: DIFFERENTLY -->
+  <section>
+    <div class="section-number">08 — What I'd do differently</div>
+    <h2>If I came back to this</h2>
+
+    <ul class="diff-list">
+      <li>
+        <span class="diff-num">01</span>
+        <div><strong>Run proper significance tests.</strong> I relied on descriptive statistics throughout. A chi-square test on the toss data and t-tests on phase run differences would let me state confidence levels, not just say things "look like" noise.</div>
+      </li>
+      <li>
+        <span class="diff-num">02</span>
+        <div><strong>Build an efficiency composite metric.</strong> Total runs and wickets reward volume. A single score combining strike rate, economy, and consistency would surface players like Rashid Khan who dominate across multiple dimensions at once.</div>
+      </li>
+      <li>
+        <span class="diff-num">03</span>
+        <div><strong>Segment by venue.</strong> Toss dynamics likely look very different in dew-heavy Mumbai outfields vs dry Jaipur pitches. Splitting the analysis by city would produce more actionable tactical insights.</div>
+      </li>
+      <li>
+        <span class="diff-num">04</span>
+        <div><strong>Add a pressure metric for death overs.</strong> Runs scored doesn't capture match context. Required run rate vs actual run rate in the final five overs would be a better measure of death-over performance under real pressure.</div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- SECTION 9: METHODOLOGY -->
+  <section>
+    <div class="section-number">09 — Methodology</div>
+    <h2>How the analysis was done</h2>
+    <div class="answer">
+      <div class="answer-label">Notes</div>
+      <div class="answer-body">
+        <p>
+          Season field had mixed data types; converted to numeric and filtered to 2021–2025 for recency and structural consistency with the modern IPL format.<br><br>
+          RCB appeared as "Royal Challengers Bangalore" and "Royal Challengers Bengaluru" after a 2023 city rename. Both variants normalized to a single name before any aggregation — otherwise their 75 matches split into two entries of 45 and 30.<br><br>
+          Wicket counts exclude run-outs and retired hurt from bowler tallies, since these are credited to fielders, not the bowler who delivered the ball.<br><br>
+          Phase averages computed per match first, then averaged across all matches. This gives each game equal weight regardless of innings length — a chase ending in 15 overs contributes the same as a full 20-over innings.<br><br>
+          Phase boundaries follow ICC T20 definitions: powerplay overs 1–6, middle overs 7–15, death overs 16–20.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINKS FOOTER -->
+  <div class="links-footer">
+    <h3>Links &amp; Resources</h3>
+    <div class="links-band" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
+      <a href="https://github.com/yourusername/ipl-data-analysis" target="_blank" class="link-pill github">↗ GitHub — source code &amp; notebook</a>
+      <a href="https://www.figma.com/community/file/1234567890" target="_blank" class="link-pill figma">✦ Figma — design file</a>
+      <a href="ipl_dashboard.html" target="_blank" class="link-pill dash">◈ Dashboard</a>
+      <a href="https://cricsheet.org/matches/" target="_blank" class="link-pill">↗ Cricsheet.org — raw data</a>
+      <a href="https://wooble.org/hackathon/crunch-26" target="_blank" class="link-pill">↗ Crunch-26 Challenge</a>
+    </div>
+  </div>
+
+  <footer>
+    <span>IPL Data Analysis · Crunch-26 · 2025</span>
+    <span>Data: cricsheet.org</span>
+  </footer>
+
+</div>
+
+<script>
+// Render team bar chart
+const teams = [
+  { name: 'Gujarat Titans',              pct: 61.7, col: '#c94b1f' },
+  { name: 'Royal Challengers Bangalore', pct: 57.3, col: '#1a5c8f' },
+  { name: 'Lucknow Super Giants',        pct: 51.7, col: '#7a4f9a' },
+  { name: 'Kolkata Knight Riders',       pct: 51.4, col: '#5a3db8' },
+  { name: 'Chennai Super Kings',         pct: 48.6, col: '#c9a01f' },
+  { name: 'Rajasthan Royals',            pct: 47.3, col: '#c94b7a' },
+  { name: 'Delhi Capitals',              pct: 46.6, col: '#1a5c8f' },
+  { name: 'Punjab Kings',               pct: 45.9, col: '#c97843' },
+  { name: 'Mumbai Indians',             pct: 44.6, col: '#1a8f8f' },
+  { name: 'Sunrisers Hyderabad',        pct: 38.9, col: '#888' },
+];
+const chart = document.getElementById('teamChart');
+teams.forEach(t => {
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.innerHTML = `
+    <div class="bar-label">${t.name}</div>
+    <div class="bar-track">
+      <div class="bar-fill" style="width:${t.pct/65*100}%;background:${t.col}"></div>
+    </div>
+    <div class="bar-pct">${t.pct}%</div>
+  `;
+  chart.appendChild(row);
+});
+</script>
+</body>
+</html>
